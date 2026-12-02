@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Noida Expressway societies on one 3D map</title>
+<meta name="description" content="Every housing society along the Noida Expressway on one 3D map. Find flats to buy or rent, or list your own.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700;800&family=Archivo+Narrow:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<style>
+:root{color-scheme:dark;--bg:#081014;--panel:rgb(12 22 27/.9);--solid:#0e1a20;--ink:#ecf2f0;--mute:#8fa3a6;--line:#22353c;--hit:#ff6a3d;--hitsoft:rgb(255 106 61/.14)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow:hidden}
+button,input,select{font:inherit;color:inherit}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--hit);outline-offset:2px}
+.app{position:fixed;inset:0}
+#fig{position:absolute;inset:0}#map{position:absolute;inset:0}
+.rail{position:absolute;left:16px;top:16px;bottom:16px;width:384px;display:flex;flex-direction:column;background:var(--panel);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 24px 60px rgb(0 0 0/.5);z-index:2}
+.head{padding:18px 18px 10px}
+.brand{font:600 14px 'Archivo Narrow',sans-serif;color:var(--hit);letter-spacing:.02em}
+h1{font-size:25px;line-height:1.08;margin:2px 0 6px;font-weight:800;text-wrap:balance}
+.count{font:600 15px 'Archivo Narrow',sans-serif;color:var(--mute)}.count b{color:var(--hit);font:800 22px Archivo,sans-serif}
+.filters{padding:4px 18px 14px;border-bottom:1px solid var(--line);display:grid;gap:12px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
+.seg button,.chips button{flex:none;min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:20px;background:transparent;cursor:pointer;white-space:nowrap}
+.seg button[aria-pressed=true],.chips button[aria-pressed=true]{background:var(--ink);color:#0a1418;border-color:var(--ink);font-weight:700}
+input[type=search],input[type=text],input[type=tel],select{width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:#0a1519;font-size:16px}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.chk{display:flex;gap:8px;align-items:center;min-height:40px;cursor:pointer;font-size:15px}.chk input{width:20px;height:20px;accent-color:var(--hit)}
+.sort{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mute)}.sort select{min-height:38px;width:auto}
+.list{overflow-y:auto;flex:1}
+.item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:11px 8px 11px 18px;border-bottom:1px solid var(--line);cursor:pointer}
+.item:hover,.item.sel{background:var(--hitsoft)}
+.item h3{margin:0;font-size:16px;line-height:1.25}
+.meta{font-size:14px;color:var(--mute)}
+.star{width:44px;height:44px;border:0;background:none;cursor:pointer;display:grid;place-items:center;color:#4c6066}
+.star[aria-pressed=true]{color:var(--hit)}.star svg{width:22px;height:22px}
+.empty{padding:28px 18px;color:var(--mute)}
+.note{font-size:13px;color:var(--mute);padding:9px 18px;border-top:1px solid var(--line);margin:0}
+.ctl{position:absolute;right:16px;bottom:34px;display:flex;gap:8px;z-index:2}
+.ctl button{min-height:44px;min-width:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--panel);backdrop-filter:blur(10px);cursor:pointer;font-weight:700}
+.card{position:absolute;right:16px;top:16px;width:min(400px,calc(100% - 32px));max-height:calc(100% - 110px);overflow:auto;background:var(--panel);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:18px;box-shadow:0 24px 60px rgb(0 0 0/.5);padding:18px;display:none;z-index:4}
+.card.on{display:block}
+.card h2{font-size:24px;line-height:1.1;margin:0 36px 4px 0}
+.x{position:absolute;right:6px;top:6px;width:44px;height:44px;border:0;background:none;cursor:pointer;font-size:24px;color:var(--mute)}
+dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:14px 0;font-size:15px}dt{color:var(--mute)}dd{margin:0;text-align:right;font-weight:600}
+.cta{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btn{display:grid;place-items:center;text-align:center;text-decoration:none;min-height:48px;border-radius:12px;border:1px solid var(--hit);background:var(--hit);color:#1a0a04;font-weight:800;cursor:pointer;padding:4px 12px;line-height:1.2}
+.btn.alt{background:transparent;color:var(--ink);border-color:#4c6066}
+.links{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px;font-size:14px;color:var(--mute)}
+form{display:grid;gap:10px;margin-top:14px}
+.ok{background:var(--hitsoft);padding:12px;border-radius:10px;font-size:14px}
+.err{color:#ff9a7a;font-size:14px;min-height:1em}
+.maplibregl-ctrl-attrib{font-size:11px}
+@media(max-width:900px){
+ .app{display:grid;grid-template-rows:46dvh minmax(0,1fr)}
+ #fig{position:relative;inset:auto}
+ .rail{position:relative;inset:auto;width:auto;border-radius:18px 18px 0 0;border-width:1px 0 0;overflow-y:auto;box-shadow:none;margin-top:-14px;background:var(--solid);backdrop-filter:none}
+ .list{overflow:visible;flex:none}.head{padding:14px 16px 8px}h1{font-size:21px}
+ .filters{padding:4px 16px 12px}.item{padding-left:16px}.ctl{right:10px;bottom:28px}
+ .card{position:fixed;left:0;right:0;bottom:0;top:auto;width:100%;max-height:84dvh;border-radius:18px 18px 0 0;background:var(--solid);backdrop-filter:none}
+}
+</style></head><body>
+<div class="app">
+<main id="fig"><div id="map" role="img" aria-label="3D map of housing societies along the Noida Expressway"></div>
+ <div class="ctl"><button id="b3d" aria-pressed="true">2D</button><button id="brs">Whole Expressway</button></div>
+ <div class="card" id="card" role="dialog" aria-label="Society details"></div>
+</main>
+<aside class="rail">
+ <div class="head"><div class="brand" id="brand"></div><h1>Every Noida Expressway society on one map</h1><div class="count" aria-live="polite"><b id="cnt">0</b> of <span id="tot">0</span> societies</div></div>
+ <div class="filters">
+  <div class="seg" role="group" aria-label="I want to"><button id="mBuy" aria-pressed="true">Buy</button><button id="mRent" aria-pressed="false">Rent</button></div>
+  <div class="chips" role="group" aria-label="Area" id="areas"></div>
+  <input type="search" id="q" placeholder="Search a society" aria-label="Search a society">
+  <div class="row"><label class="chk"><input type="checkbox" id="saved"> Shortlist (<span id="sc">0</span>)</label>
+   <label class="sort">Sort <select id="sort" aria-label="Sort"><option value="a">Along the Expressway</option><option value="n">Name</option><option value="f">Tallest first</option></select></label></div>
+ </div>
+ <div class="list" id="list"></div>
+ <p class="note">Society locations and floor counts come from OpenStreetMap and can have gaps. Prices are shared on request.</p>
+</aside>
+</div>
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script>
+{
+// ---- settings: change these, nothing else needs editing ----
+const CONFIG={
+ brand:'Noida Map',            // site name shown above the heading
+ whatsapp:'',                  // lead number with country code, digits only, e.g. 919812345678
+ leadEndpoint:'',              // optional URL that accepts a JSON POST for each lead (e.g. a Google Apps Script web app)
+ data:'societies.json'
+};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+$('brand').textContent=CONFIG.brand;
+const st={mode:'buy',area:'',q:'',saved:false,sort:'a',sel:null,d3:true};
+let soc=[],map=null,ready=false;
+let short=new Set();try{short=new Set(JSON.parse(localStorage.getItem('nm-short')||'[]'))}catch(e){}
+const star='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z" fill="currentColor"/></svg>';
+const ok=o=>(!st.area||o.area===st.area)&&(!st.saved||short.has(o.id))&&(!st.q||(o.name+' '+o.area).toLowerCase().includes(st.q.toLowerCase()));
+const cls=o=>st.sel===o.id?2:ok(o)?1:0;
+const wide=()=>innerWidth>900;
+const pad=()=>wide()?{left:416,right:st.sel!==null&&innerWidth>1300?430:24,top:24,bottom:24}:{left:16,right:16,top:16,bottom:30};
+const ptFC=()=>({type:'FeatureCollection',features:soc.map(o=>({type:'Feature',properties:{id:o.id,name:o.name,c:cls(o)},geometry:{type:'Point',coordinates:[o.lng,o.lat]}}))});
+const dist=(a,b,c,d)=>Math.hypot((a-c)*110900,(b-d)*97800);
+function home(anim){if(!map)return;const b=new maplibregl.LngLatBounds();soc.forEach(o=>b.extend([o.lng,o.lat]));
+ map.fitBounds(b,{padding:pad(),pitch:st.d3?55:0,bearing:st.d3?30:0,duration:anim?1800:0})}
+// colour the real buildings that belong to matching societies
+let lastKey='';
+function lightUp(force){if(!ready)return;const c0=map.getCenter(),key=[c0.lng.toFixed(5),c0.lat.toFixed(5),map.getZoom().toFixed(2),map.getBearing().toFixed(1),map.getPitch().toFixed(0),st.area,st.q,st.saved,st.sel,short.size].join('|');if(!force&&key===lastKey)return;lastKey=key;const src=map.getSource('hl');if(map.getZoom()<12.6){src.setData({type:'FeatureCollection',features:[]});return}
+ const live=soc.filter(o=>cls(o)>0),out=[];
+ for(const f of map.queryRenderedFeatures({layers:['b3d']})){let c=f.geometry.coordinates;while(Array.isArray(c[0]))c=c[0];
+  let best=null,bd=230;for(const o of live){const d=dist(o.lat,o.lng,c[1],c[0]);if(d<bd){bd=d;best=o}}
+  if(!best)continue;const h=Math.max(+f.properties.render_height||0,best.floors?best.floors*3.1*(0.75+((Math.abs(c[0]*1e5)|0)%25)/100):36);
+  out.push({type:'Feature',properties:{h,c:cls(best),id:best.id},geometry:f.geometry})}
+ src.setData({type:'FeatureCollection',features:out})}
+function initMap(){
+ if(!window.maplibregl)return;
+ map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/dark',center:[77.405,28.49],zoom:10.8,pitch:0,bearing:30,maxPitch:75,minZoom:9,attributionControl:{compact:true}});
+ map.on('load',()=>{
+  const L=map.getStyle().layers,sym=L.find(l=>l.type==='symbol'),font=(L.find(l=>l.type==='symbol'&&l.layout&&l.layout['text-font'])||{layout:{}}).layout['text-font']||['Noto Sans Regular'];
+  const z=['interpolate',['exponential',2],['zoom']];
+  map.addSource('soc',{type:'geojson',data:ptFC()});map.addSource('hl',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+  map.addLayer({id:'glow',type:'circle',source:'soc',filter:['>',['get','c'],0],paint:{'circle-pitch-alignment':'map','circle-color':['match',['get','c'],2,'#ffe7c2','#ff6a3d'],'circle-blur':1,'circle-opacity':.5,'circle-radius':[...z,10,7,16,420]}},sym&&sym.id);
+  map.addLayer({id:'b3d',type:'fill-extrusion',source:'openmaptiles','source-layer':'building',minzoom:12.5,paint:{'fill-extrusion-color':'#2c424b','fill-extrusion-height':['coalesce',['get','render_height'],9],'fill-extrusion-base':['coalesce',['get','render_min_height'],0],'fill-extrusion-opacity':.92}},sym&&sym.id);
+  map.addLayer({id:'hl',type:'fill-extrusion',source:'hl',paint:{'fill-extrusion-color':['match',['get','c'],2,'#fff0d6','#ff6a3d'],'fill-extrusion-height':['get','h'],'fill-extrusion-opacity':.96}},sym&&sym.id);
+  map.addLayer({id:'dot',type:'circle',source:'soc',paint:{'circle-color':['match',['get','c'],2,'#fff0d6',1,'#ff8a5c','#51666d'],'circle-radius':['interpolate',['linear'],['zoom'],10,4,14,6],'circle-stroke-color':'#081014','circle-stroke-width':1.5}});
+  map.addLayer({id:'lbl',type:'symbol',source:'soc',minzoom:12.3,filter:['>',['get','c'],0],layout:{'text-field':['get','name'],'text-font':font,'text-size':13,'text-offset':[0,1],'text-anchor':'top','text-optional':true},paint:{'text-color':'#ffe9dc','text-halo-color':'#081014','text-halo-width':1.6}});
+  // lift the dark base map so roads, water and parks read clearly
+  for(const l of L){try{const sl=l['source-layer'],id=l.id;
+   if(l.type==='background')map.setPaintProperty(id,'background-color','#0a1418');
+   else if(sl==='water'&&l.type==='fill')map.setPaintProperty(id,'fill-color','#103a50');
+   else if((sl==='park'||sl==='landcover')&&l.type==='fill')map.setPaintProperty(id,'fill-color','#0e2a22');
+   else if(sl==='transportation'&&l.type==='line')map.setPaintProperty(id,'line-color',/motorway|trunk/.test(id)?'#ffcf8f':/primary|secondary|major/.test(id)?'#6d6048':'#34464e');
+   else if(sl==='building'&&l.type==='fill')map.setPaintProperty(id,'fill-color','#1a2a31');
+   else if(l.type==='symbol'&&l.paint&&l.paint['text-color'])map.setPaintProperty(id,'text-color','#a9bdc0');}catch(e){}}
+  ready=true;home(true);
+  map.on('idle',()=>lightUp(false));
+  const hit=p=>{const f=map.queryRenderedFeatures([[p.x-10,p.y-10],[p.x+10,p.y+10]],{layers:['dot','lbl','hl']});return f.length?f[0].properties.id:null};
+  map.on('click',e=>{const id=hit(e.point);if(id!==null&&id!==undefined)open(+id)});
+  map.on('mousemove',e=>{map.getCanvas().style.cursor=hit(e.point)!=null?'pointer':''});
+ });
+}
+function drawMap(){if(!ready)return;map.getSource('soc').setData(ptFC());lightUp(true)}
+function render(){const L=soc.filter(ok);$('cnt').textContent=L.length;$('tot').textContent=soc.length;$('sc').textContent=short.size;
+ L.sort(st.sort==='n'?(a,b)=>a.name.localeCompare(b.name):st.sort==='f'?(a,b)=>(b.floors||0)-(a.floors||0)||a.name.localeCompare(b.name):(a,b)=>b.lat-a.lat);
+ $('list').innerHTML=L.length?L.map(o=>`<div class="item${st.sel===o.id?' sel':''}" data-id="${o.id}" tabindex="0" role="button">
+  <div><h3>${esc(o.name)}</h3><div class="meta">${esc(o.area)}${o.floors?' · up to '+o.floors+' floors':''}</div></div>
+  <button class="star" data-star="${o.id}" aria-label="Shortlist ${esc(o.name)}" aria-pressed="${short.has(o.id)}">${star}</button></div>`).join('')
+  :'<div class="empty">No society matches. Clear the search or pick another area.</div>';
+ drawMap()}
+const wa=(o,txt)=>'https://wa.me/'+CONFIG.whatsapp+'?text='+encodeURIComponent(txt);
+function open(id,fly=true){st.sel=id;const o=soc.find(s=>s.id===id);if(!o)return;const g=encodeURIComponent(o.name+' '+o.area+' Noida');
+ $('card').innerHTML=`<button class="x" id="cx" aria-label="Close">×</button><h2>${esc(o.name)}</h2>
+ <div class="meta">${esc(o.area)}, Noida Expressway</div>
+ <dl><dt>Tallest tower</dt><dd>${o.floors?o.floors+' floors':'Not mapped yet'}</dd><dt>${st.mode==='buy'?'Price':'Rent'}</dt><dd>On request</dd></dl>
+ <div class="cta"><button class="btn" data-f="buyer">${st.mode==='buy'?'Get flats for sale here':'Get flats for rent here'}</button><button class="btn alt" data-f="owner">I own a flat here</button></div>
+ <div id="fx"></div>
+ <div class="links"><a href="https://www.google.com/maps/search/?api=1&query=${o.lat},${o.lng}" target="_blank" rel="noopener">Open in Google Maps</a><a href="https://www.google.com/search?q=${g}+flats+for+${st.mode==='buy'?'sale':'rent'}" target="_blank" rel="noopener">See live listings</a></div>`;
+ $('card').classList.add('on');render();
+ if(fly&&ready)map.flyTo({center:[o.lng,o.lat],zoom:Math.max(map.getZoom(),15.2),pitch:st.d3?62:0,padding:pad(),duration:1600})}
+function showForm(k){const own=k==='owner',o=soc.find(s=>s.id===st.sel);$('fx').innerHTML=`<form id="lead" novalidate>
+ <strong>${own?'List or rent out your flat':'Get current listings in '+esc(o.name)}</strong>
+ <input type="text" id="ln" placeholder="Your name" aria-label="Your name" autocomplete="name">
+ <input type="tel" id="lp" placeholder="10-digit mobile number" aria-label="Mobile number" inputmode="numeric" autocomplete="tel">
+ ${own?'<input type="text" id="lt" placeholder="Tower and flat number" aria-label="Tower and flat number"><select id="li" aria-label="What do you want to do"><option>Sell my flat</option><option>Rent out my flat</option><option>Just get a valuation</option></select>':'<select id="li" aria-label="Unit type"><option>Any size</option><option>1 BHK</option><option>2 BHK</option><option>3 BHK</option><option>4 BHK or bigger</option></select>'}
+ <div class="err" id="le"></div><button class="btn" type="submit">${CONFIG.whatsapp&&!CONFIG.leadEndpoint?'Continue on WhatsApp':own?'Send details':'Send me listings'}</button></form>`;
+ $('lead').addEventListener('submit',async e=>{e.preventDefault();const n=$('ln').value.trim(),p=$('lp').value.replace(/\D/g,'').replace(/^91(?=\d{10}$)/,'');
+  if(!n){$('le').textContent='Please add your name.';return}if(!/^[6-9]\d{9}$/.test(p)){$('le').textContent='Please enter a valid 10-digit Indian mobile number.';return}
+  const lead={time:new Date().toISOString(),type:own?'owner':st.mode,society:o.name,area:o.area,name:n,phone:p,detail:$('li').value,flat:own?$('lt').value.trim():''};
+  if(CONFIG.leadEndpoint){try{await fetch(CONFIG.leadEndpoint,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify(lead)});
+    $('fx').innerHTML=`<p class="ok">Thanks, ${esc(n)}. We'll call you about ${esc(o.name)} shortly.</p>`}catch(err){$('le').textContent='Could not send. Please try again.'}return}
+  if(CONFIG.whatsapp){const t=own?`Hi, I own flat ${lead.flat||''} in ${o.name}, ${o.area}. I want to: ${lead.detail}. Name: ${n}, phone: ${p}.`:`Hi, I'm looking to ${st.mode} in ${o.name}, ${o.area} (${lead.detail}). Name: ${n}, phone: ${p}.`;
+   $('fx').innerHTML=`<p class="ok">One more step: send us this on WhatsApp.</p><a class="btn" href="${esc(wa(o,t))}" target="_blank" rel="noopener">Open WhatsApp</a>`;return}
+  $('le').textContent='Enquiries open shortly. Please check back soon.'});
+ $('ln').focus()}
+function close(){st.sel=null;$('card').classList.remove('on');render()}
+$('mBuy').onclick=$('mRent').onclick=e=>{st.mode=e.currentTarget.id==='mBuy'?'buy':'rent';$('mBuy').setAttribute('aria-pressed',st.mode==='buy');$('mRent').setAttribute('aria-pressed',st.mode==='rent');if(st.sel!==null)open(st.sel,false)};
+$('areas').onclick=e=>{const b=e.target.closest('button');if(!b)return;st.area=b.dataset.a;$('areas').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));render();
+ if(ready&&st.area){const bd=new maplibregl.LngLatBounds();soc.filter(ok).forEach(o=>bd.extend([o.lng,o.lat]));map.fitBounds(bd,{padding:pad(),maxZoom:14.6,pitch:st.d3?60:0,bearing:30,duration:1500})}else home(true)};
+$('saved').onchange=e=>{st.saved=e.target.checked;render()};$('q').oninput=e=>{st.q=e.target.value.trim();render()};$('sort').onchange=e=>{st.sort=e.target.value;render()};
+$('list').addEventListener('click',e=>{const s=e.target.closest('[data-star]');if(s){e.stopPropagation();const id=+s.dataset.star;short.has(id)?short.delete(id):short.add(id);try{localStorage.setItem('nm-short',JSON.stringify([...short]))}catch(err){}render();return}
+ const it=e.target.closest('.item');if(it)open(+it.dataset.id)});
+$('list').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('item'))open(+e.target.dataset.id)});
+$('card').addEventListener('click',e=>{if(e.target.id==='cx')close();const f=e.target.closest('[data-f]');if(f)showForm(f.dataset.f)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&st.sel!==null)close()});
+$('b3d').onclick=()=>{st.d3=!st.d3;$('b3d').textContent=st.d3?'2D':'3D';$('b3d').setAttribute('aria-pressed',st.d3);if(ready)map.easeTo({pitch:st.d3?58:0,duration:900})};
+$('brs').onclick=()=>home(true);
+(window.__SOC?Promise.resolve(window.__SOC):fetch(CONFIG.data).then(r=>r.json())).then(d=>{soc=d;const A=[...new Set(soc.slice().sort((a,b)=>b.lat-a.lat).map(o=>o.area))];
+ $('areas').innerHTML=`<button data-a="" aria-pressed="true">All areas</button>`+A.map(a=>`<button data-a="${esc(a)}" aria-pressed="false">${esc(a)}</button>`).join('');render();initMap()})
+ .catch(()=>{$('list').innerHTML='<div class="empty">Could not load the society list. Please refresh.</div>'});
+}
+</script>
+</body></html>
